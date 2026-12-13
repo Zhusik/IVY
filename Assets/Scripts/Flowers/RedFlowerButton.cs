@@ -4,12 +4,12 @@ public class RedFlowerButton : MonoBehaviour
 {
     public FlowerPuzzleManager puzzle;
 
+    // РљСЂР°СЃРЅР°СЏ: РєСЂР°СЃРЅС‹Р№ Рё СЃРѕСЃРµРґ СЃРёРЅРёР№
     public void OnClick()
     {
-        // красный переключает КОГО УГОДНО — пример:
-        puzzle.ToggleFlower(puzzle.redAnimator);    // себя
-        puzzle.ToggleFlower(puzzle.blueAnimator);   // плюс синий
+        if (puzzle == null)
+            return;
 
-        puzzle.CheckWin();
+        puzzle.PressButton(puzzle.redAnimator, puzzle.blueAnimator);
     }
 }

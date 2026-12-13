@@ -4,12 +4,12 @@ public class BlueFlowerButton : MonoBehaviour
 {
     public FlowerPuzzleManager puzzle;
 
+    // РЎРёРЅСЏСЏ: СЃРёРЅРёР№ Рё СЃРѕСЃРµРґРё (РєСЂР°СЃРЅС‹Р№, Р¶С‘Р»С‚С‹Р№)
     public void OnClick()
     {
-        // пример: синий меняет себя и жёлтый
-        puzzle.ToggleFlower(puzzle.blueAnimator);
-        puzzle.ToggleFlower(puzzle.yellowAnimator);
+        if (puzzle == null)
+            return;
 
-        puzzle.CheckWin();
+        puzzle.PressButton(puzzle.redAnimator, puzzle.blueAnimator, puzzle.yellowAnimator);
     }
 }

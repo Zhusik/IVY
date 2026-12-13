@@ -12,11 +12,34 @@ EditorBuildSettings:
     path: Assets/Scenes/FirstFloor.unity
     guid: 5d046f3d8cce5254e9e5fbb56b128b67
   - enabled: 1
+    path: Assets/Scenes/SecondFloor.unity
+    guid: 954481f3341734f4ca872c8a035c7426
+  - enabled: 1
     path: Assets/Scenes/ThirdFloor.unity
     guid: 6d1165e5e3fef84429927dc4485d4613
   - enabled: 1
+    path: "Assets/Scenes/\u0417\u0430\u0433\u0430\u0434\u043A\u0430 \u0426\u0432\u0435\u0442\u043A\u0438.unity"
+    guid: 7cebe65f3daab554d824dff5fb8bdc74
+  - enabled: 1
     path: Assets/Scenes/SampleScene.unity
     guid: 8c9cfa26abfee488c85f1582747f6a02
+  - enabled: 1
+    path: Assets/Scenes/Barbara Room.unity
+    guid: ac7edfd35faf1bf43b9eea66ec94b6e3
+  - enabled: 1
+    path: Assets/Scenes/Laboratory.unity
+    guid: edabeeaf2aefb2747a61aac60f435cc3
+  - enabled: 1
+    path: Assets/Scenes/Vents.unity
+    guid: 0a4d717d3edf94e44b6b04abe0339610
+  - enabled: 1
+    path: Assets/Scenes/Greenhouse.unity
+    guid: e8c01f38cdc10c3469ee9a130c920158
+  - enabled: 1
+    path: Assets/Scenes/Core.unity
+    guid: 6686afab440104f4b8bbfec31c41cdf6
+  - enabled: 1
+    path: Assets/Scenes/Ending.unity
+    guid: 6474c42431055d949bab8c30471d8a57
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
-  m_UseUCBPForAssetBundles: 0

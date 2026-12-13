@@ -1,9 +1,10 @@
-﻿using TMPro;
-using UnityEngine;
-using Ink.Runtime;
-using System;
-using UnityEngine.UI;
+﻿using System;
+using System.Collections;
 using System.Collections.Generic;
+using Ink.Runtime;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
 
 public class DialogueManager : MonoBehaviour
 {
@@ -12,6 +13,10 @@ public class DialogueManager : MonoBehaviour
     [SerializeField] private TextMeshProUGUI dialogueText;
     [SerializeField] private TextMeshProUGUI displayName;
     [SerializeField] private Image portraitImage;
+
+    [Header("Печатная машинка")]
+    [Tooltip("Букв в секунду. 0 — показывать строку сразу.")]
+    [SerializeField] private float charactersPerSecond = 45f;
 
     [Header("Character Portraits")]
     [SerializeField] private List<CharacterPortrait> characterPortraits;
@@ -27,10 +32,16 @@ public class DialogueManager : MonoBehaviour
     private bool dialogueIsPlaying;
     private static DialogueManager instance;
 
-    private PlayerMovement player; // 🔥 ДОБАВЛЕНО
+    private PlayerMovement player;
+    private Coroutine typingRoutine;
+    private bool isTyping;
+    private int openedOnFrame = -1;
 
     public event Action OnDialogueStart;
     public event Action OnDialogueEnd;
+
+    /// <summary>Идёт ли сейчас диалог (без ошибки, если менеджера в сцене нет).</summary>
+    public static bool IsDialoguePlaying => instance != null && instance.dialogueIsPlaying;
 
     private const string SPEAKER_TAG = "speaker";
     private const string PORTRAIT_TAG = "portrait";
@@ -38,13 +49,19 @@ public class DialogueManager : MonoBehaviour
 
     private void Awake()
     {
-        if (instance != null)
+        if (instance != null && instance != this)
         {
             Debug.LogWarning("Found more than one dialogue manager in the scene");
             Destroy(gameObject);
             return;
         }
         instance = this;
+    }
+
+    private void OnDestroy()
+    {
+        if (instance == this)
+            instance = null;
     }
 
     public static DialogueManager GetInstance()
@@ -60,16 +77,23 @@ public class DialogueManager : MonoBehaviour
         if (portraitImage != null)
             portraitImage.gameObject.SetActive(false);
 
-        player = FindFirstObjectByType<PlayerMovement>();
+        player = FindAnyObjectByType<PlayerMovement>();
     }
 
     private void Update()
     {
-        if (!dialogueIsPlaying)
+        if (!dialogueIsPlaying || Time.frameCount == openedOnFrame)
             return;
 
-        if (Input.GetKeyDown(KeyCode.Space) || Input.GetMouseButtonDown(0))
-            ContinueStory();
+        if (Input.GetKeyDown(KeyCode.Space) ||
+            Input.GetKeyDown(KeyCode.E) ||
+            Input.GetMouseButtonDown(0))
+        {
+            if (isTyping)
+                FinishTyping();
+            else
+                ContinueStory();
+        }
     }
 
     public void EnterDialogueMode(TextAsset inkJSON)
@@ -80,14 +104,18 @@ public class DialogueManager : MonoBehaviour
             return;
         }
 
+        if (dialogueIsPlaying)
+            return;
+
         currentStory = new Story(inkJSON.text);
         dialogueIsPlaying = true;
+        openedOnFrame = Time.frameCount; // то же нажатие E не должно пролистнуть первую реплику
         dialoguePanel.SetActive(true);
 
         if (portraitImage != null)
             portraitImage.gameObject.SetActive(true);
 
-        player?.DisableMovement(); // 🔥 ОТКЛЮЧИЛИ ДВИЖЕНИЕ
+        player?.DisableMovement();
 
         OnDialogueStart?.Invoke();
         ContinueStory();
@@ -103,7 +131,7 @@ public class DialogueManager : MonoBehaviour
         if (portraitImage != null)
             portraitImage.gameObject.SetActive(false);
 
-        player?.EnableMovement(); // 🔥 ВКЛЮЧИЛИ ДВИЖЕНИЕ
+        player?.EnableMovement();
 
         OnDialogueEnd?.Invoke();
     }
@@ -112,13 +140,61 @@ public class DialogueManager : MonoBehaviour
     {
         if (currentStory.canContinue)
         {
-            dialogueText.text = currentStory.Continue();
+            string line = currentStory.Continue().Trim();
             HandleTags(currentStory.currentTags);
+            ShowLine(line);
         }
         else
         {
             ExitDialogueMode();
         }
+    }
+
+    private void ShowLine(string line)
+    {
+        if (typingRoutine != null)
+            StopCoroutine(typingRoutine);
+
+        dialogueText.text = line;
+
+        if (charactersPerSecond <= 0f)
+        {
+            dialogueText.maxVisibleCharacters = int.MaxValue;
+            isTyping = false;
+            return;
+        }
+
+        typingRoutine = StartCoroutine(TypeLine());
+    }
+
+    private IEnumerator TypeLine()
+    {
+        isTyping = true;
+        dialogueText.ForceMeshUpdate();
+        int total = dialogueText.textInfo.characterCount;
+        float visible = 0f;
+        dialogueText.maxVisibleCharacters = 0;
+
+        while (visible < total)
+        {
+            visible += charactersPerSecond * Time.deltaTime;
+            dialogueText.maxVisibleCharacters = Mathf.Min(total, Mathf.FloorToInt(visible));
+            yield return null;
+        }
+
+        FinishTyping();
+    }
+
+    private void FinishTyping()
+    {
+        if (typingRoutine != null)
+        {
+            StopCoroutine(typingRoutine);
+            typingRoutine = null;
+        }
+
+        dialogueText.maxVisibleCharacters = int.MaxValue;
+        isTyping = false;
     }
 
     private void HandleTags(List<string> currentTags)
@@ -149,7 +225,6 @@ public class DialogueManager : MonoBehaviour
                     break;
 
                 case LAYOUT_TAG:
-                    Debug.Log($"Layout changed to: {tagValue}");
                     break;
 
                 default:
@@ -162,27 +237,17 @@ public class DialogueManager : MonoBehaviour
     private void SetPortrait(string characterName)
     {
         if (portraitImage == null)
-        {
-            Debug.LogWarning("Portrait image is not assigned!");
             return;
-        }
 
         if (characterPortraits == null || characterPortraits.Count == 0)
-        {
-            Debug.LogWarning("Character portraits list is empty!");
             return;
-        }
 
         CharacterPortrait character = characterPortraits.Find(c =>
             c.characterName.Equals(characterName, StringComparison.OrdinalIgnoreCase));
 
         if (character != null && character.portraitSprite != null)
-        {
             portraitImage.sprite = character.portraitSprite;
-        }
         else
-        {
             Debug.LogWarning($"Portrait not found for character: {characterName}");
-        }
     }
 }

@@ -4,11 +4,12 @@ public class PurpleFlowerButton : MonoBehaviour
 {
     public FlowerPuzzleManager puzzle;
 
+    // Р¤РёРѕР»РµС‚РѕРІР°СЏ: С„РёРѕР»РµС‚РѕРІС‹Р№ Рё СЃРѕСЃРµРґ Р¶С‘Р»С‚С‹Р№
     public void OnClick()
     {
-        // пример: фиолетовый меняет только себя
-        puzzle.ToggleFlower(puzzle.purpleAnimator);
+        if (puzzle == null)
+            return;
 
-        puzzle.CheckWin();
+        puzzle.PressButton(puzzle.yellowAnimator, puzzle.purpleAnimator);
     }
 }
